@@ -20,10 +20,14 @@
   <a href="#run-on-virtax">Run on Virtax</a>
 </p>
 
-[![OutSide analyses a reviewed football clip on Virtax and verifies all 25 output files in the terminal](.github/assets/outside-terminal.webp)](https://github.com/ayushshrivastv/Outside/raw/refs/heads/main/.github/assets/outside-terminal.mp4)
+<p align="center">
+  <a href="https://github.com/ayushshrivastv/Outside/raw/refs/heads/main/.github/assets/outside-demo.mp4">
+    <img src=".github/assets/outside-demo.webp" width="100%" alt="OutSide analyses Argentina’s goal on Virtax, tracks the players and ball, then follows Mac Allister’s run" />
+  </a>
+</p>
 
 <p align="center">
-  <a href="https://github.com/ayushshrivastv/Outside/raw/refs/heads/main/.github/assets/outside-terminal.mp4">Watch the 30-second demo with sound</a><br />
+  <a href="https://github.com/ayushshrivastv/Outside/raw/refs/heads/main/.github/assets/outside-demo.mp4">Watch the one-minute demo · 1080p · Silent</a><br />
   <a href="https://www.npmjs.com/package/@ayushshrivastv/outside-cli">https://www.npmjs.com/package/@ayushshrivastv/outside-cli</a>
 </p>
 <p align="center">Built for the <a href="https://virtax.dev/hackathon/"><strong>Virtax Holiday Hackathon</strong></a></p>
@@ -121,7 +125,7 @@ A coach can review two clubs’ matches on the same server. Both jobs start with
 
 **Check the result.** OutSide compares the returned archive with the SHA-256 digest calculated inside the guest. It checks that the receipt belongs to this request and verifies each table before rendering the PDF and replay locally. The [Virtax runtime](runtime/virtax.mjs) removes the job machine and its private boot disk on success or failure. The point stays available until you retire it.
 
-In the recorded run, OutSide sent **1.75 MiB** of observations and events. The private machine started in **10.254 seconds**. After the job, `outside status` showed zero OutSide machines, zero labelled disks and one reusable point. The 30-second demo condenses a 75-second run and abbreviates the resource IDs.
+In the recorded run, OutSide sent **1.75 MiB** of observations and events. The private machine started in **10.254 seconds**. After the job, `outside status` showed zero OutSide machines, zero labelled disks and one reusable point. The analysis took 75 seconds. The one-minute preview speeds up the recording and abbreviates the resource IDs.
 
 | In OutSide | What you can inspect |
 | --- | --- |
@@ -164,7 +168,7 @@ To run your own match on the same point, complete `outside setup` and run `outsi
 <details>
 <summary>Reproduce the reviewed play from the demo</summary>
 
-The demo uses cached observations tied to the exact SHA-256 of the original excerpt. If you have that file, run these commands instead of the fresh analysis above. The repository and npm package exclude broadcast footage.
+The demo uses cached observations tied to the SHA-256 of the original excerpt. You need the original file to run these commands. The npm package includes the reviewed observations and excludes the video.
 
 ```sh
 outside analyze Argentina-France-40s.mp4 --example --out final
