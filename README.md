@@ -1,33 +1,155 @@
-# OutSide
+<p align="center">
+  <a href="https://github.com/ayushshrivastv/Outside">
+    <img src=".github/assets/outside.svg" width="92" alt="OutSide" />
+  </a>
+</p>
+<p align="center"><strong>OutSide</strong> turns football footage into a tracked replay and a match report from your terminal.</p>
+<p align="center">
+  <a href="LICENSE"><img alt="AGPL-3.0-only license" src="https://img.shields.io/badge/license-AGPL--3.0-0E54C6?style=flat-square" /></a>
+  <a href="package.json"><img alt="Node.js 22 or newer" src="https://img.shields.io/badge/Node.js-22%2B-0E54C6?style=flat-square" /></a>
+  <a href="#installation"><img alt="macOS and Linux" src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-0E54C6?style=flat-square" /></a>
+  <a href="#how-outside-uses-virtax"><img alt="Virtax runtime" src="https://img.shields.io/badge/runtime-Virtax-0E54C6?style=flat-square" /></a>
+  <a href="requirements.txt"><img alt="Python 3.13" src="https://img.shields.io/badge/Python-3.13-0E54C6?style=flat-square" /></a>
+  <a href="https://www.npmjs.com/package/@ayushshrivastv/outside-cli"><img alt="OutSide CLI on npm" src="https://img.shields.io/npm/v/@ayushshrivastv/outside-cli?style=flat-square&amp;color=0E54C6" /></a>
+</p>
+<p align="center">
+  <a href="#installation">Installation</a> ·
+  <a href="#first-run">First run</a> ·
+  <a href="#match-analysis">Match analysis</a> ·
+  <a href="#how-outside-uses-virtax">How OutSide uses Virtax</a> ·
+  <a href="#run-on-virtax">Run on Virtax</a>
+</p>
 
-Follow the run after the pass. OutSide is an npm command-line tool for football coaches and analysts. It turns a video into a tracked replay, a printable report and the data behind both. By default, a disposable [Virtax](https://virtax.dev/) machine computes each analysis. The input video stays on the workstation.
+[![OutSide analyses a reviewed football clip on Virtax and verifies all 25 output files in the terminal](.github/assets/outside-terminal.webp)](https://github.com/ayushshrivastv/Outside/raw/refs/heads/main/.github/assets/outside-terminal.mp4)
 
-In the example, Alexis Mac Allister gives the ball to Messi, runs beyond the line, receives the return from Álvarez and sets up Di María. Five passes take Argentina from the recovery to the shot in 9.757 seconds on the event clock.
+<p align="center">
+  <a href="https://github.com/ayushshrivastv/Outside/raw/refs/heads/main/.github/assets/outside-terminal.mp4">Watch the 30-second demo with sound</a><br />
+  <a href="https://www.npmjs.com/package/@ayushshrivastv/outside-cli">https://www.npmjs.com/package/@ayushshrivastv/outside-cli</a>
+</p>
+<p align="center">Built for the <a href="https://virtax.dev/hackathon/"><strong>Virtax Holiday Hackathon</strong></a></p>
 
-## Run the example without broadcast footage
+---
 
-Use macOS or Linux, Node.js 22 or later, npm and [uv](https://docs.astral.sh/uv/). The setup command creates a Python 3.13 environment. FFmpeg with libx264 and AAC is required for video export. Allow the first setup to download dependencies.
+### Installation
+
+Install [Node.js](https://nodejs.org/) 22 or later, npm and [uv](https://docs.astral.sh/uv/) on macOS or Linux. OutSide uses uv to set up Python 3.13. To export a replay, install [FFmpeg](https://ffmpeg.org/download.html) with libx264 and AAC support.
+
+Install [OutSide from npm](https://www.npmjs.com/package/@ayushshrivastv/outside-cli).
 
 ```sh
 npm install --global @ayushshrivastv/outside-cli
+outside --version
+```
+
+<details>
+<summary>Build and install from source</summary>
+
+```sh
+git clone https://github.com/ayushshrivastv/Outside.git
+cd Outside
+npm ci
+npm install --global "$(npm pack --silent)"
+outside --version
+cd ..
+```
+
+To run from the checkout, use `node bin/outside.mjs` in place of `outside` after `npm ci`.
+
+</details>
+
+By default, OutSide runs each analysis in a fresh [Virtax](https://virtax.dev/) machine. Use `--local` to try the same Python worker on your computer without a cluster or API key.
+
+### First run
+
+Start with Argentina’s second goal in the 2022 World Cup final. The sample includes reviewed player tracks, ball positions and pitch landmarks. On the first run, OutSide downloads the matching [StatsBomb Open Data](https://github.com/statsbomb/open-data) and caches it. You can follow the play without downloading the broadcast or the detection models.
+
+```sh
 outside setup --lite
 outside sample --local --out sample
 outside verify sample
 ```
 
-For a one-off run, replace `outside` in each command with `npx @ayushshrivastv/outside-cli`. From a source checkout, run `npm ci` and use `node bin/outside.mjs` or run `npm link` to use the local version globally.
+Open `sample/report.pdf` and turn to **page 3**.
 
-Open `sample/report.pdf` and inspect `sample/data/passes.csv`. This route reprocesses the bundled reviewed coordinates and camera detections. It uses the same analytics worker locally. It needs no account, GPU, match video or Virtax resources. The first sample run fetches [StatsBomb Open Data](https://github.com/statsbomb/open-data) for match 3869685 from GitHub and caches it. For disconnected use, supply `--events DIR` with the matching data files. Choose a new output path each time.
+> After Alexis Mac Allister passes to Messi, how does he get the ball back in time to set up Di María?
 
-## Reading the replay
+Follow number 20. He keeps running while Messi plays the ball to Álvarez. Álvarez finds Mac Allister beyond the defence, and Mac Allister squares it to Di María. Five passes take Argentina from the recovery to the shot in 9.76 seconds.
 
-At 1080p, the white and blue outlines are one pixel wide. White follows Argentina and blue follows France in the example. Small tabs show reviewed shirt numbers or a temporary track number of 101 or higher. To look up a temporary number, subtract 100 and find that one-based data row in `tracks.csv`. Use the first column for `outside focus`. The green ring and trail follow the ball.
+**Page 4** shows which frames support the replay. **Page 9** compares how the two teams pressed. Use the index on page 2 to jump to a player map, then check the underlying passes in `sample/data/passes.csv`.
 
-## Run it on Virtax
+### Match analysis
 
-1. Start an existing cluster or follow the [Virtax single-server guide](https://docs.virtax.dev/). A Linux host with KVM is required. Keep the cluster API and keys private.
-2. Use a private SSH forward to the cluster's ingress on port 7400. For example, run `ssh -NT -L 127.0.0.1:7400:INGRESS_IP:7400 USER@HOST` in a separate terminal, substituting your actual ingress address and server. For a cluster with a verified HTTPS endpoint use `--endpoint https://cluster.example.org` in place of the loopback address.
-3. Point the CLI at an API key file that only you can read. Alternatively, set `VIRTAX_API_KEY` in your environment and omit `--key-file`. Login validates the node list and stores the endpoint and optional file path. The token is never saved in the OutSide session or sent to the analysis guest.
+For your own footage, run the full setup once. It downloads three models and checks their file hashes. Start with a wide view of the pitch in a constant-frame-rate MP4 with even dimensions. Choose a new output folder for each run.
+
+```sh
+outside setup
+outside analyze match.mp4 --local --out training
+outside verify training
+```
+
+- **Players** get thin white or blue outlines. The tabs show reviewed shirt numbers where available. Numbers from 101 upwards identify temporary tracks. A camera cut can give the same player a new track.
+- **The ball** has a green ring and a short trail. OutSide fills short gaps and stops the trail at camera cuts. Open `data/ball.csv` to see which positions came from the model, a review or interpolation.
+- **Pitch landmarks** let OutSide estimate where each player’s feet meet the pitch. It checks the fit against landmarks held out of the calculation and skips unreliable views.
+- **Match events** add passing networks, pressing, turnovers, player maps and team shape. Video alone gives you tracking coverage, visible spacing and possible passes or changes of possession to review.
+
+In the demo, OutSide marks the ball in 780 of 1,200 frames. That includes 280 detections, 46 reviewed positions and 454 interpolated positions. The 1,263 pass attempts come from the full match event feed.
+
+<details>
+<summary>Use an event feed with your footage</summary>
+
+Match the recording to the correct game, period and start time. This example starts at 34:44 in the first half of Argentina v France. It runs the detectors on your copy of the play.
+
+```sh
+outside analyze passage.mp4 --local --statsbomb 3869685 --period 1 --start 2084 --out analysis
+```
+
+For your own feed, replace `--statsbomb 3869685` with `--events DIR`. Supply `events.json`, `lineups.json` and, if available, `three-sixty.json` in StatsBomb format. The 360 snapshots support estimates of defensive lines and line breaks.
+
+Use match-clock seconds for `--start`. The second half begins at `--period 2 --start 2700`. Check the alignment after replays or edits. For a single period, add `--attack-right A` or `--attack-right B` once you have checked the direction of play.
+
+</details>
+
+### How OutSide uses Virtax
+
+A coach can review two clubs’ matches on the same server. Both jobs start with the same analysis code, and each gets its own machine and writable disk. OutSide uses the [Virtax TypeScript SDK](https://docs.virtax.dev/reference/typescript-sdk) to manage that lifecycle from the CLI.
+
+**Prepare once.** `outside prepare` boots Python 3.13 on Alpine Linux with one vCPU, 512 MiB of memory and no network interface. OutSide copies in the [analysis worker](outside/worker.py), waits for it to signal readiness and captures a [Virtax point](https://docs.virtax.dev/concepts/points). The terminal says `Python ready · no match data` because the snapshot is taken before the first match arrives. OutSide then removes the setup machine and its boot disk.
+
+**Start a match.** `outside analyze` and `outside sample` check the worker version, copy the point’s boot disk and boot a new machine from that copy. OutSide refuses to run if the guest has a network interface or contains an earlier request. A second match starts from the clean point again.
+
+**Send the observations.** The three vision models run on your computer. OutSide uses the Virtax filesystem API to write tracks, camera projections, review edits and optional event records into the guest. The footage stays on your computer. The guest never receives your API key. The worker applies corrections, calculates positions and team shape, and builds the match tables.
+
+**Check the result.** OutSide compares the returned archive with the SHA-256 digest calculated inside the guest. It checks that the receipt belongs to this request and verifies each table before rendering the PDF and replay locally. The [Virtax runtime](runtime/virtax.mjs) removes the job machine and its private boot disk on success or failure. The point stays available until you retire it.
+
+In the recorded run, OutSide sent **1.75 MiB** of observations and events. The private machine started in **10.254 seconds**. After the job, `outside status` showed zero OutSide machines, zero labelled disks and one reusable point. The 30-second demo condenses a 75-second run and abbreviates the resource IDs.
+
+| In OutSide | What you can inspect |
+| --- | --- |
+| `outside status` | Active OutSide machines, labelled disks and the saved point ID |
+| `runtime.json` | Execution engine, point, machine, worker build, boot time and network device count for a Virtax run |
+| `receipt.json` | Input fingerprint and checksums for the tables, report and replay |
+| `outside verify DIR` | Whether the saved files still match the receipt |
+
+### Run on Virtax
+
+Use an existing cluster or follow the [single-server installation guide](https://docs.virtax.dev/setup/install/one-server) on a Linux host with KVM. The example below assumes you ran `outside setup --lite` and opened a private tunnel to the cluster API.
+
+<details>
+<summary>Connect through SSH or HTTPS</summary>
+
+In a separate terminal, replace `API_HOST` with the address of the Virtax API as seen from the SSH server. Replace `USER@SERVER` with your SSH destination. Leave the tunnel open while you work.
+
+```sh
+ssh -NT -L 127.0.0.1:7400:API_HOST:7400 USER@SERVER
+```
+
+If your cluster exposes a verified HTTPS endpoint, skip the tunnel and use `--endpoint https://cluster.example.org` with your own hostname.
+
+`outside login` checks the cluster’s node list and saves the endpoint and key file path in `~/.config/outside/session.json`. Restrict the key file to your account. If you already export both `VIRTAX_API` and `VIRTAX_API_KEY`, you can skip login as in the demo. A saved endpoint takes precedence.
+
+</details>
+
+Replace the key path with your own. The first preparation can take a few minutes while Virtax imports the Python image.
 
 ```sh
 outside login --endpoint 127.0.0.1 --key-file /path/to/virtax/api-key
@@ -35,25 +157,14 @@ outside prepare
 outside sample --out isolated-sample
 outside verify isolated-sample
 outside status
-outside retire
-outside status
-outside logout
 ```
 
-If you already set both `VIRTAX_API` and `VIRTAX_API_KEY` in your environment, you can skip the login command and start with `outside prepare` as shown in the demo. Existing session settings take priority. The demo uses a local npm archive named `outside.tgz` with the local npm bin folder on PATH.
+To run your own match on the same point, complete `outside setup` and run `outside analyze match.mp4 --out final`. OutSide reports a missing point or a failed job. It only runs the worker locally when you pass `--local`.
 
-Prepare once per worker build. It can take several minutes to pull the Python base image. Reuse the prepared point for multiple jobs and retire it when finished. Re-run `prepare` after retiring. If interrupted, use `outside status` and the cluster console to inspect labelled resources before removing anything. Stop any separately provisioned compute host when finished. OutSide does not create a cloud host or manage its billing. Use `--local` explicitly to avoid all Virtax calls during development. The CLI never falls back silently.
+<details>
+<summary>Reproduce the reviewed play from the demo</summary>
 
-### Why this runs on Virtax
-
-- `prepare` resolves the worker architecture, imports a Python Alpine image, boots a networkless 1-vCPU, 512-MiB guest, writes a small standard-library worker, checks readiness and captures a clean point before match data enters it.
-- `analyze` and `sample` copy that point's boot disk and start a fresh guest. This uses a cold boot from the disk copy so it also works on hosts where resuming a nested VM's memory is unreliable. The client refuses a network interface or stale worker build.
-- The Virtax filesystem API transfers a compressed request with tracks, field transforms and optional event records. The guest applies corrections, interpolates tracks, projects positions, computes team shape and event tables, and returns an archive and SHA-256 digest. A local check compares that digest and verifies the input and file hashes. Hashes detect mismatches with a trusted receipt. They cannot authenticate a malicious host.
-- The job machine and its private boot disk are removed in a cleanup block. FFmpeg and ReportLab run locally after the result has been checked. The prepared point is independent of any match and survives until `retire`.
-
-## Analyse a match
-
-If you have the exact Argentina v France clip used in the demo, run the following after preparing a worker. Add `--local` to the first line to work without Virtax. The `--example` flag checks the file's SHA-256 because the reviewed observations belong to those exact frames. For any other recording, including a re-encode, follow the new recording instructions below. The video is excluded from the package.
+The demo uses cached observations tied to the exact SHA-256 of the original excerpt. If you have that file, run these commands instead of the fresh analysis above. The repository and npm package exclude broadcast footage.
 
 ```sh
 outside analyze Argentina-France-40s.mp4 --example --out final
@@ -61,61 +172,44 @@ outside verify final
 outside focus Argentina-France-40s.mp4 --from final --player A32 --out run.mp4
 ```
 
-For a new recording, run full setup once. It installs Ultralytics and downloads the three model weights, checking each digest. Use a constant-frame-rate, even-sized MP4 with a wide view of the pitch. Start with one short sequence. There is no hard 40-second limit, but long videos require substantially more time, RAM, disk and worker capacity. GPU acceleration is automatic where supported. Set `--device cpu`, `--device mps` or `--device cuda` to choose.
+Track `A32` is Mac Allister in this review. For another recording, omit `--example` and choose an ID from that run’s `data/tracks.csv`.
+
+</details>
+
+When you have finished with the point, remove it and check the cluster.
 
 ```sh
-outside setup
-outside analyze "training match.mp4" --local --out training
+outside retire
+outside status
+outside logout
 ```
 
-The video-only report gives tracking coverage, projected positions, visible spacing, observations to review and track IDs. The lighter kit is usually A, the darker kit B. After confirming direction, use `--attack-right A` or `--attack-right B` within a single period for line estimates. Open `data/tracks.csv` for IDs to use with `focus`. No event feed means no reliable player names, full pass ledger or PPDA. Similar kits, changing views, camera cuts and occlusion can break tracks. Review the footage before using metrics for coaching.
+> [!TIP]
+> Keep the point between matches to reuse the prepared worker. After a worker update, run `outside retire` and `outside prepare` again. If a run is interrupted, check `outside status` and the cluster console for resources that need cleanup. Retiring a point leaves the underlying server running.
 
-For all five tactical sections, supply event records that match the recording. Provide a match ID from StatsBomb Open Data, or a directory containing `events.json`, `lineups.json` and optionally `three-sixty.json` in the same format. The event clock is seconds since the nominal start of the match, including each period's standard offset. For example, a second half starting at 45:00 uses `--period 2 --start 2700`. The example below assumes your own copy of this sequence. It runs fresh inference.
+### Review the match
+
+Open `training/marked.mp4` beside `training/report.pdf`. To follow a single player, take a track ID from the first column of `training/data/tracks.csv`. Replace `TRACK_ID` with that value.
 
 ```sh
-outside analyze passage.mp4 --statsbomb 3869685 --period 1 --start 2084 --out analysis
+outside focus match.mp4 --from training --player TRACK_ID --out player.mp4
 ```
 
-The supplied match feed determines the full report. The video interval determines the excerpt. Missing 360 views limit shape and line-break estimates. A clip with replays or omitted passages needs a separate alignment check. Do not point at an unrelated feed.
+The focus replay uses the original video and saved tracks. It works offline, even after you retire the Virtax point. For a temporary number on screen, subtract 100 to find the corresponding one-based data row in `tracks.csv`.
 
-## Read the result
+### Documentation
 
-The World Cup example produces a 32-page A4 report. Open the index on page 2 to jump to the analysis, the player maps or the tables. The five-pass move is on page 3, the camera audit on page 4, pressing on page 9 and the methods on page 31. Click **Back to index** to return. Page counts vary with the teams, evidence and length of the match.
+[Methods and limitations](METHODS.md) · [Virtax runtime](runtime/virtax.mjs) · [Analysis worker](outside/worker.py) · [Example checks](tools/check_example.py) · [License](LICENSE)
 
-When you provide a video, the local report renderer takes its cover and section photographs directly from that video. Those frames never enter the Virtax job or the npm distribution. The footage-free sample uses a pitch illustration. The charts come from the same verified event and tracking data in both cases.
+To contribute, run `npm ci` and `npm test` from the repository. After `outside setup --lite`, run `PATH="$HOME/.config/outside/env/bin:$PATH" npm run test:vision` to check tracking, calibration and the replay overlays.
 
-| File | What it contains |
-| --- | --- |
-| `marked.mp4` | Native dimensions, local audio, colour-coded player markers, estimated ball trail and gaps in coverage. Available for video inputs. |
-| `report.pdf` | Video observations plus tactical pages when a matching event feed is present. |
-| `data/vision.json`, `data/tracking.json` | Coverage, actual observations, corrections and playback inputs. |
-| `data/field.csv`, `data/ball.csv` | Accepted foot projections and visible ball frames with provenance, when available. |
-| `data/minutes.csv`, `shape.csv`, `observed.json` | Minute bins, individual accepted shapes and supporting points. |
-| `data/passes.csv`, `network.csv` | Attempts, destinations, intended recipients, results, fitted line crossings and directed connections. |
-| `data/pressure.csv`, `actions.csv`, `turnovers.csv` | Pressures, PPDA actions, inferred transitions and subsequent events. |
-| `data/positions.csv`, `players.csv`, `contacts.csv` | Phase-specific action locations, mean positions and recorded contact proxies. |
-| `runtime.json`, `receipt.json` | Execution details, input and output fingerprints. |
+<details>
+<summary>What we built during the hackathon</summary>
 
-The event tables depend on available observations. Empty optional tables may be absent. See [Methods and limitations](https://github.com/ayushshrivastv/Outside/blob/main/METHODS.md) for definitions.
+We built the CLI, Virtax point and job lifecycle, observation and receipt formats, player association, kit assignment, camera checks, review tools, match analytics, replay overlays, PDF layouts, tests and demo for the [Virtax Holiday Hackathon](https://virtax.dev/hackathon/).
 
-## Development and tests
+The detectors use pretrained [Roboflow Sports](https://github.com/roboflow/sports/tree/main/examples/soccer) models through [Ultralytics](https://github.com/ultralytics/ultralytics). [StatsBomb Open Data](https://github.com/statsbomb/open-data) supplies the events, lineups and 360 snapshots for match 3869685. The reviewed play comes from [FIFA’s recording of Argentina v France](https://www.youtube.com/watch?v=RgqKdplLIk4&t=2180s).
 
-```sh
-npm ci
-npm test
-node bin/outside.mjs setup --lite
-PATH="$HOME/.config/outside/env/bin:$PATH" npm run test:vision
-python3 tools/check_example.py sample "$HOME/.config/outside/matches/3869685"
-```
+OutSide’s source is licensed under AGPL-3.0-only. [Manrope](assets/Manrope-OFL.txt) and [Liberation Serif](assets/LiberationSerif-OFL.txt) include their font licenses. The models, data, logos and broadcast footage have their own terms.
 
-`OUTSIDE_HOME` overrides the default ~/.config/outside directory. `OUTSIDE_PYTHON` and `OUTSIDE_MODELS` override the interpreter and weights folder. `VIRTAX_API` supplies a default login endpoint. Do not commit API keys, job folders, videos or cluster state. Do not share a session directory between concurrent setup or retirement commands.
-
-## What was built during the hackathon
-
-The OutSide CLI, job and receipt format, Virtax point preparation and isolated execution, motion-assisted track association, kit assignment, camera QA, review format, football metrics, replay renderer, PDF templates, test cases and edited demo were built for this entry. The project uses pretrained models and existing open data. It does not claim to have trained a football detector or reconstructed a full match from a short broadcast.
-
-## Credits and distribution
-
-The source is provided under [AGPL-3.0-only](https://github.com/ayushshrivastv/Outside/blob/main/LICENSE). Dependencies, weights, logos, fonts, data and broadcast footage have their own terms. [Roboflow Sports](https://github.com/roboflow/sports/tree/main/examples/soccer) provides the model references. [Ultralytics](https://github.com/ultralytics/ultralytics) runs inference. [StatsBomb Open Data](https://github.com/statsbomb/open-data) provides the events, lineups and 360 snapshots. The StatsBomb logo identifies that source. The bundled [Manrope](https://github.com/ayushshrivastv/Outside/blob/main/assets/Manrope-OFL.txt) and [Liberation Serif](https://github.com/ayushshrivastv/Outside/blob/main/assets/LiberationSerif-OFL.txt) typefaces include their SIL Open Font Licenses.
-
-The reference is [FIFA's Argentina v France broadcast](https://www.youtube.com/watch?v=RgqKdplLIk4) from 36:20 to 37:00 of the recording. The repository excludes the video, weights, raw event datasets and secrets. Confirm permission for any footage, example data and branding before public release or commercial use.
+</details>
