@@ -3,7 +3,7 @@
     <img src=".github/assets/outside.svg" width="92" alt="OutSide" />
   </a>
 </p>
-<p align="center"><strong>OutSide</strong> turns football footage into a tracked replay and a match report from your terminal.</p>
+<p align="center"><strong>OutSide</strong> is a computer vision engine that turns ordinary football footage into tracked replays and detailed tactical reports, revealing the player movements, passing patterns, and team dynamics behind the game.</p>
 <p align="center">
   <a href="LICENSE"><img alt="AGPL-3.0-only license" src="https://img.shields.io/badge/license-AGPL--3.0-0E54C6?style=flat-square" /></a>
   <a href="package.json"><img alt="Node.js 22 or newer" src="https://img.shields.io/badge/Node.js-22%2B-0E54C6?style=flat-square" /></a>
