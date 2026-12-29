@@ -4,6 +4,25 @@
   "type": "module",
   "description": "Football tracking, evidence-linked match reports and isolated Virtax jobs",
   "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ayushshrivastv/Outside.git"
+  },
+  "homepage": "https://github.com/ayushshrivastv/Outside#readme",
+  "bugs": {
+    "url": "https://github.com/ayushshrivastv/Outside/issues"
+  },
+  "keywords": [
+    "football",
+    "soccer",
+    "computer-vision",
+    "match-analysis",
+    "virtax",
+    "cli"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=22"
   },
