@@ -57,7 +57,7 @@ To run from the checkout, use `node bin/outside.mjs` in place of `outside` after
 
 </details>
 
-By default, OutSide runs each analysis in a fresh [Virtax](https://virtax.dev/) machine. Use `--local` to try the same Python worker on your computer without a cluster or API key.
+OutSide reads the video and renders the replay on your computer. By default, it runs the match calculations in a fresh [Virtax](https://virtax.dev/) machine. The [first run](#first-run) uses `--local` to try the same Python worker without a server or API key. To run the demo on a cluster, go to [Run on Virtax](#run-on-virtax).
 
 ### First run
 
@@ -68,6 +68,8 @@ outside setup --lite
 outside sample --local --out sample
 outside verify sample
 ```
+
+Expect `Verified    24 files · SHA-256 · local`. The sample produces 23 data files and a 32-page PDF. A marked replay requires the original video.
 
 Open `sample/report.pdf` and turn to **page 3**.
 
@@ -117,7 +119,7 @@ A coach can review two clubs’ matches on the same server. Both jobs start with
 
 **Start a match.** `outside analyze` and `outside sample` check the worker version, copy the point’s boot disk and boot a new machine from that copy. OutSide refuses to run if the guest has a network interface or contains an earlier request. A second match starts from the clean point again.
 
-**Send the observations.** The three vision models run on your computer. OutSide uses the Virtax filesystem API to write tracks, camera projections, review edits and optional event records into the guest. The footage stays on your computer. The guest never receives your API key. The worker applies corrections, calculates positions and team shape, and builds the match tables.
+**Send the observations.** For new footage, the player, ball and pitch models run on your computer. The reviewed demo reuses saved detections and pitch landmarks. OutSide uses the Virtax filesystem API to write tracks, camera projections, review edits and optional event records into the guest. The footage stays on your computer. The guest never receives your API key. The worker applies corrections, calculates positions and team shape, and builds the match tables.
 
 **Check the result.** OutSide compares the returned archive with the SHA-256 digest calculated inside the guest. It checks that the receipt belongs to this request and verifies each table before rendering the PDF and replay locally. The [Virtax runtime](https://github.com/ayushshrivastv/Outside/blob/main/runtime/virtax.mjs) removes the job machine and its private boot disk on success or failure. The point stays available until you retire it.
 
@@ -132,51 +134,103 @@ In the recorded run, OutSide sent **1.75 MiB** of observations and events. The p
 
 ### Run on Virtax
 
-Use an existing cluster or follow the [single-server installation guide](https://docs.virtax.dev/setup/install/one-server) on a Linux host with KVM. The example below assumes you ran `outside setup --lite` and opened a private tunnel to the cluster API.
+Run OutSide on the computer that holds the footage. The Linux server hosts Virtax. If you already have a cluster, skip to [Connect OutSide](#2-connect-outside).
 
-<details>
-<summary>Connect through SSH or HTTPS</summary>
+#### 1. Set up one server
 
-In a separate terminal, replace `API_HOST` with the address of the Virtax API as seen from the SSH server. Replace `USER@SERVER` with your SSH destination. Leave the tunnel open while you work.
+Follow [Try Virtax on one server](https://docs.virtax.dev/setup/install/one-server) for the full requirements and OS-specific instructions. One host runs the control plane, worker and ingress. It is a convenient demo setup with a single copy of each disk.
+
+**On the Linux server**, check the running kernel, hardware virtualization, memory and network interface.
 
 ```sh
-ssh -NT -L 127.0.0.1:7400:API_HOST:7400 USER@SERVER
+uname -m
+uname -r
+ls -l /dev/kvm
+free -h
+ip -br -4 addr
+ip route get 1.1.1.1
 ```
 
-If your cluster exposes a verified HTTPS endpoint, skip the tunnel and use `--endpoint https://cluster.example.org` with your own hostname.
+Use a supported x86-64 or arm64 distribution with systemd, glibc 2.34 or newer, Linux 6.17 or newer, and KVM. Allow at least 2 GiB of RAM, preferably 4 GiB or more, and space for the storage pool (64 GiB by default). The SSH account needs passwordless sudo. A hosted VM needs nested virtualization or a bare-metal host.
 
-`outside login` checks the cluster’s node list and saves the endpoint and key file path in `~/.config/outside/session.json`. Restrict the key file to your account. If you already export both `VIRTAX_API` and `VIRTAX_API_KEY`, you can skip login as in the demo. A saved endpoint takes precedence.
-
-</details>
-
-Replace the key path with your own. The first preparation can take a few minutes while Virtax imports the Python image.
+**On your laptop**, keep the installer and its state in a private directory outside the project. These commands follow the guide for Apple silicon Macs and Linux.
 
 ```sh
-outside login --endpoint 127.0.0.1 --key-file /path/to/virtax/api-key
+mkdir -p ~/virtax-one
+cd ~/virtax-one
+curl -fsSL https://storage.googleapis.com/virtax-releases/install-virtax-install.sh | sh
+./virtax-install init --example single-node
+```
+
+Edit the generated `cluster.toml`. The addresses below are examples. Substitute your server’s values and keep the other generated settings.
+
+| Setting | Example | Where to find it |
+| --- | --- | --- |
+| `[cluster]` → `ssh` | `"ubuntu@203.0.113.10"` | Your SSH destination |
+| `[cluster]` → `at` | `"203.0.113.10"` | Server IPv4 address from `ip -br -4 addr` |
+| Both `[[cluster.ranges]]` → `blocks` | `["203.0.113.10/32"]` | The same address as a single-host range |
+| `[[ingress]]` → `addresses` | `["203.0.113.10"]` | The same server address |
+| `[cluster.worker]` → `outside` | `"enp1s0"` | Interface after `dev` in the route output |
+
+Check the configuration first. The dry run checks the file only. The second command connects over SSH, checks the host and installs Virtax.
+
+```sh
+./virtax-install up cluster.toml --dry-run
+./virtax-install up cluster.toml
+```
+
+Save the **control API for callers** address printed by the installer. Keep `~/virtax-one/.virtax-state/` private and backed up. It holds the operator key and the state needed for future updates. OutSide uses the TypeScript SDK directly, so you can skip the guide’s example web server and public port.
+
+#### 2. Connect OutSide
+
+In **terminal 1 on your laptop**, open an SSH tunnel and leave it running. Replace the example IP with the control API address and the last argument with your SSH destination. The default API on port 7400 runs without TLS, so keep it private. Port 7480 serves the web console.
+
+```sh
+ssh -NT -o ExitOnForwardFailure=yes -L 127.0.0.1:7400:203.0.113.10:7400 ubuntu@203.0.113.10
+```
+
+In **terminal 2 on your laptop**, open your match folder after [installing OutSide](#installation). Skip `setup --lite` if you already completed the first run. For an existing cluster, substitute your key file. If you have a TLS endpoint, skip the tunnel and replace `127.0.0.1` with the HTTPS URL, for example `https://cluster.example.org`.
+
+```sh
+outside setup --lite
+outside login --endpoint 127.0.0.1 --key-file "$HOME/virtax-one/.virtax-state/api-key"
+outside status
 outside prepare
+```
+
+`login` lists the cluster nodes to check access. It saves the endpoint and the **path** to the key in `~/.config/outside/session.json`.
+
+The demo skips login because the shell already has `VIRTAX_API` and `VIRTAX_API_KEY`. If you exported variables for the guide’s `vx` commands, use `VIRTAX_API=127.0.0.1` with the tunnel. A saved endpoint takes precedence over `VIRTAX_API`. An exported `VIRTAX_API_KEY` takes precedence over the key file.
+
+The first `prepare` can take a few minutes while Virtax imports Python. **Python ready · no match data** means the clean snapshot is ready. The next command supplies the match.
+
+#### 3. Run a match
+
+**Without the broadcast**, run the reviewed analysis on Virtax. This is the fastest way to check the integration. It uses the included observations and fetches the match events on first use.
+
+```sh
 outside sample --out isolated-sample
 outside verify isolated-sample
 outside status
 ```
 
-To run your own match on the same point, complete `outside setup` and run `outside analyze match.mp4 --out final`. OutSide reports a missing point or a failed job. It only runs the worker locally when you pass `--local`.
+Expect **24 verified files** and the runtime `virtax`. Open `isolated-sample/report.pdf` and check `isolated-sample/runtime.json` for the machine ID, point, boot time and network device count.
 
-<details>
-<summary>Reproduce the reviewed play from the demo</summary>
-
-The demo uses cached observations tied to the exact SHA-256 of the original excerpt. If you have that file, run these commands instead of the fresh analysis above. The repository and npm package exclude broadcast footage.
+**With the exact demo clip**, put the original 40-second Argentina–France excerpt in the current directory as `match.mp4`. The repository and npm package exclude broadcast footage. OutSide checks the file against the [reviewed SHA-256](https://github.com/ayushshrivastv/Outside/blob/main/examples/final-review.json) before using cached observations. A re-encoded clip has a different fingerprint.
 
 ```sh
-outside analyze Argentina-France-40s.mp4 --example --out final
+outside analyze match.mp4 --example --out final
 outside verify final
-outside focus Argentina-France-40s.mp4 --from final --player A32 --out run.mp4
+outside focus match.mp4 --from final --player A32 --out run.mp4
 ```
 
-Track `A32` is Mac Allister in this review. For another recording, omit `--example` and choose an ID from that run’s `data/tracks.csv`.
+Expect **25 verified files** in `final/` — 23 data files, `report.pdf` and `marked.mp4`. The last command creates a separate offline replay, `run.mp4`, following Mac Allister (track `A32`, shirt 20). To reproduce the clip without a cluster, add `--local` to the `analyze` command.
 
-</details>
+**With your own video**, run `outside setup` once to download the models, then `outside analyze match.mp4 --out my-match`. Omit `--example` so the detectors run on your footage. See [Match analysis](#match-analysis) to add an event feed. Choose a new output path each time.
 
-When you have finished with the point, remove it and check the cluster.
+#### 4. Release the point
+
+After each job, `outside status` should show zero OutSide machines and zero labelled disks on an otherwise idle cluster. Keep the point for another match or retire it before signing out.
 
 ```sh
 outside retire
@@ -184,8 +238,9 @@ outside status
 outside logout
 ```
 
-> [!TIP]
-> Keep the point between matches to reuse the prepared worker. After a worker update, run `outside retire` and `outside prepare` again. If a run is interrupted, check `outside status` and the cluster console for resources that need cleanup. Retiring a point leaves the underlying server running.
+Check for `Point       none`, then close the SSH tunnel with Ctrl+C in terminal 1. `logout` removes the local session. If you exported credentials for this run, clear them with `unset VIRTAX_API VIRTAX_API_KEY`. The server stays up and a rented host may still incur charges. Stop it separately when you are finished.
+
+If a run is interrupted, check `outside status` and the cluster console for leftover resources. After a worker update, run `outside retire` and `outside prepare` to capture the new code.
 
 ### Review the match
 
@@ -202,6 +257,8 @@ The focus replay uses the original video and saved tracks. It works offline, eve
 [Methods and limitations](https://github.com/ayushshrivastv/Outside/blob/main/METHODS.md) · [Virtax runtime](https://github.com/ayushshrivastv/Outside/blob/main/runtime/virtax.mjs) · [Analysis worker](https://github.com/ayushshrivastv/Outside/blob/main/outside/worker.py) · [Example checks](https://github.com/ayushshrivastv/Outside/blob/main/tools/check_example.py) · [License](https://github.com/ayushshrivastv/Outside/blob/main/LICENSE)
 
 To contribute, run `npm ci` and `npm test` from the repository. After `outside setup --lite`, run `PATH="$HOME/.config/outside/env/bin:$PATH" npm run test:vision` to check tracking, calibration and the replay overlays.
+
+Run `npm run test:demo` with Python 3 to rebuild the local sample, verify the receipt and compare the match tables against StatsBomb. With the exact clip and FFmpeg (including ffprobe), `npm run test:demo -- /path/to/match.mp4` also checks both 40-second replays. Both checks use temporary folders and run without Virtax.
 
 <details>
 <summary>What we built during the hackathon</summary>
