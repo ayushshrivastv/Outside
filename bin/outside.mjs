@@ -89,7 +89,7 @@ async function main(){
   const options=Object.fromEntries(['endpoint','key-file','device','out','events','statsbomb','period','start','attack-right','from','player','review'].map(k=>[k,{type:'string'}]))
   for(const flag of ['local','help','example','lite','version'])options[flag]={type:'boolean'}
   const {positionals:[command,source,...rest],values:a}=parseArgs({options,allowPositionals:true})
-  if(a.version){log('0.1.0');return}
+  if(a.version){log(JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8')).version);return}
   if(!command||a.help||command==='help'){log(usage);return}
   if(rest.length)throw Error('Unexpected arguments. Quote paths containing spaces.')
   fs.mkdirSync(home,{recursive:true,mode:0o700})

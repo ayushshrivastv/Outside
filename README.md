@@ -1,15 +1,15 @@
 <p align="center">
   <a href="https://github.com/ayushshrivastv/Outside">
-    <img src=".github/assets/outside.svg" width="92" alt="OutSide" />
+    <img src="https://raw.githubusercontent.com/ayushshrivastv/Outside/52463ee1eaa9760fab9eae843b62878451d9bda3/.github/assets/outside.svg" width="92" alt="OutSide" />
   </a>
 </p>
 <p align="center"><strong>OutSide</strong> is a computer vision engine that turns ordinary football footage into tracked replays and detailed tactical reports, revealing the player movements, passing patterns, and team dynamics behind the game.</p>
 <p align="center">
-  <a href="LICENSE"><img alt="AGPL-3.0-only license" src="https://img.shields.io/badge/license-AGPL--3.0-0E54C6?style=flat-square" /></a>
-  <a href="package.json"><img alt="Node.js 22 or newer" src="https://img.shields.io/badge/Node.js-22%2B-0E54C6?style=flat-square" /></a>
+  <a href="https://github.com/ayushshrivastv/Outside/blob/main/LICENSE"><img alt="AGPL-3.0-only license" src="https://img.shields.io/badge/license-AGPL--3.0-0E54C6?style=flat-square" /></a>
+  <a href="https://github.com/ayushshrivastv/Outside/blob/main/package.json"><img alt="Node.js 22 or newer" src="https://img.shields.io/badge/Node.js-22%2B-0E54C6?style=flat-square" /></a>
   <a href="#installation"><img alt="macOS and Linux" src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-0E54C6?style=flat-square" /></a>
   <a href="#how-outside-uses-virtax"><img alt="Virtax runtime" src="https://img.shields.io/badge/runtime-Virtax-0E54C6?style=flat-square" /></a>
-  <a href="requirements.txt"><img alt="Python 3.13" src="https://img.shields.io/badge/Python-3.13-0E54C6?style=flat-square" /></a>
+  <a href="https://github.com/ayushshrivastv/Outside/blob/main/requirements.txt"><img alt="Python 3.13" src="https://img.shields.io/badge/Python-3.13-0E54C6?style=flat-square" /></a>
   <a href="https://www.npmjs.com/package/@ayushshrivastv/outside-cli"><img alt="OutSide CLI on npm" src="https://img.shields.io/npm/v/@ayushshrivastv/outside-cli?style=flat-square&amp;color=0E54C6" /></a>
 </p>
 <p align="center">
@@ -20,10 +20,10 @@
   <a href="#run-on-virtax">Run on Virtax</a>
 </p>
 
-[![OutSide analyses a reviewed football clip on Virtax and verifies all 25 output files in the terminal](.github/assets/outside-terminal.webp)](https://github.com/ayushshrivastv/Outside/raw/refs/heads/main/.github/assets/outside-terminal.mp4)
+[![OutSide analyses a reviewed football clip on Virtax and verifies all 25 output files in the terminal](https://raw.githubusercontent.com/ayushshrivastv/Outside/52463ee1eaa9760fab9eae843b62878451d9bda3/.github/assets/outside-terminal.webp)](https://github.com/ayushshrivastv/Outside/raw/52463ee1eaa9760fab9eae843b62878451d9bda3/.github/assets/outside-terminal.mp4)
 
 <p align="center">
-  <a href="https://github.com/ayushshrivastv/Outside/raw/refs/heads/main/.github/assets/outside-terminal.mp4">Watch the 30-second demo with sound</a><br />
+  <a href="https://github.com/ayushshrivastv/Outside/raw/52463ee1eaa9760fab9eae843b62878451d9bda3/.github/assets/outside-terminal.mp4">Watch the 30-second demo with sound</a><br />
   <a href="https://www.npmjs.com/package/@ayushshrivastv/outside-cli">https://www.npmjs.com/package/@ayushshrivastv/outside-cli</a>
 </p>
 <p align="center">Built for the <a href="https://virtax.dev/hackathon/"><strong>Virtax Holiday Hackathon</strong></a></p>
@@ -113,13 +113,13 @@ Use match-clock seconds for `--start`. The second half begins at `--period 2 --s
 
 A coach can review two clubs’ matches on the same server. Both jobs start with the same analysis code, and each gets its own machine and writable disk. OutSide uses the [Virtax TypeScript SDK](https://docs.virtax.dev/reference/typescript-sdk) to manage that lifecycle from the CLI.
 
-**Prepare once.** `outside prepare` boots Python 3.13 on Alpine Linux with one vCPU, 512 MiB of memory and no network interface. OutSide copies in the [analysis worker](outside/worker.py), waits for it to signal readiness and captures a [Virtax point](https://docs.virtax.dev/concepts/points). The terminal says `Python ready · no match data` because the snapshot is taken before the first match arrives. OutSide then removes the setup machine and its boot disk.
+**Prepare once.** `outside prepare` boots Python 3.13 on Alpine Linux with one vCPU, 512 MiB of memory and no network interface. OutSide copies in the [analysis worker](https://github.com/ayushshrivastv/Outside/blob/main/outside/worker.py), waits for it to signal readiness and captures a [Virtax point](https://docs.virtax.dev/concepts/points). The terminal says `Python ready · no match data` because the snapshot is taken before the first match arrives. OutSide then removes the setup machine and its boot disk.
 
 **Start a match.** `outside analyze` and `outside sample` check the worker version, copy the point’s boot disk and boot a new machine from that copy. OutSide refuses to run if the guest has a network interface or contains an earlier request. A second match starts from the clean point again.
 
 **Send the observations.** The three vision models run on your computer. OutSide uses the Virtax filesystem API to write tracks, camera projections, review edits and optional event records into the guest. The footage stays on your computer. The guest never receives your API key. The worker applies corrections, calculates positions and team shape, and builds the match tables.
 
-**Check the result.** OutSide compares the returned archive with the SHA-256 digest calculated inside the guest. It checks that the receipt belongs to this request and verifies each table before rendering the PDF and replay locally. The [Virtax runtime](runtime/virtax.mjs) removes the job machine and its private boot disk on success or failure. The point stays available until you retire it.
+**Check the result.** OutSide compares the returned archive with the SHA-256 digest calculated inside the guest. It checks that the receipt belongs to this request and verifies each table before rendering the PDF and replay locally. The [Virtax runtime](https://github.com/ayushshrivastv/Outside/blob/main/runtime/virtax.mjs) removes the job machine and its private boot disk on success or failure. The point stays available until you retire it.
 
 In the recorded run, OutSide sent **1.75 MiB** of observations and events. The private machine started in **10.254 seconds**. After the job, `outside status` showed zero OutSide machines, zero labelled disks and one reusable point. The 30-second demo condenses a 75-second run and abbreviates the resource IDs.
 
@@ -199,7 +199,7 @@ The focus replay uses the original video and saved tracks. It works offline, eve
 
 ### Documentation
 
-[Methods and limitations](METHODS.md) · [Virtax runtime](runtime/virtax.mjs) · [Analysis worker](outside/worker.py) · [Example checks](tools/check_example.py) · [License](LICENSE)
+[Methods and limitations](https://github.com/ayushshrivastv/Outside/blob/main/METHODS.md) · [Virtax runtime](https://github.com/ayushshrivastv/Outside/blob/main/runtime/virtax.mjs) · [Analysis worker](https://github.com/ayushshrivastv/Outside/blob/main/outside/worker.py) · [Example checks](https://github.com/ayushshrivastv/Outside/blob/main/tools/check_example.py) · [License](https://github.com/ayushshrivastv/Outside/blob/main/LICENSE)
 
 To contribute, run `npm ci` and `npm test` from the repository. After `outside setup --lite`, run `PATH="$HOME/.config/outside/env/bin:$PATH" npm run test:vision` to check tracking, calibration and the replay overlays.
 
@@ -210,6 +210,6 @@ We built the CLI, Virtax point and job lifecycle, observation and receipt format
 
 The detectors use pretrained [Roboflow Sports](https://github.com/roboflow/sports/tree/main/examples/soccer) models through [Ultralytics](https://github.com/ultralytics/ultralytics). [StatsBomb Open Data](https://github.com/statsbomb/open-data) supplies the events, lineups and 360 snapshots for match 3869685. The reviewed play comes from [FIFA’s recording of Argentina v France](https://www.youtube.com/watch?v=RgqKdplLIk4&t=2180s).
 
-OutSide’s source is licensed under AGPL-3.0-only. [Manrope](assets/Manrope-OFL.txt) and [Liberation Serif](assets/LiberationSerif-OFL.txt) include their font licenses. The models, data, logos and broadcast footage have their own terms.
+OutSide’s source is licensed under AGPL-3.0-only. [Manrope](https://github.com/ayushshrivastv/Outside/blob/main/assets/Manrope-OFL.txt) and [Liberation Serif](https://github.com/ayushshrivastv/Outside/blob/main/assets/LiberationSerif-OFL.txt) include their font licenses. The models, data, logos and broadcast footage have their own terms.
 
 </details>
